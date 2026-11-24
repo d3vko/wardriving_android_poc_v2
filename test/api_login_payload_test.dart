@@ -79,4 +79,9 @@ void main() {
     expect(_capturedBody, {'username': 'ops@example.com', 'password': 'secret'});
     expect(_capturedBody!.containsKey('email'), isFalse);
   });
+
+  test('login con email hace trim del identificador', () async {
+    await _client().login('  ops@example.com  ', 'secret');
+    expect(_capturedBody, {'username': 'ops@example.com', 'password': 'secret'});
+  });
 }

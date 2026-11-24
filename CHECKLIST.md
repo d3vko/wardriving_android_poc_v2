@@ -29,7 +29,7 @@ Marcar cada ítem al completar la implementación real en este repo.
 - [x] LTE vía MethodChannel (Telephony)
 - [x] Intervalo configurable (default 20 s)
 - [x] Toggles Wi‑Fi / BLE / LTE por sesión/settings
-- [x] Dedupe 20 s (claves wifi/ble/lte como v1)
+- [x] Dedupe 1,5 s (claves wifi/ble/lte como v1; docs antiguas decían 20 s)
 
 ## Persistencia (Drift ≈ Room v3)
 
@@ -81,5 +81,5 @@ Marcar cada ítem al completar la implementación real en este repo.
 ## Calidad
 
 - [x] Tests unitarios: CSV, dedupe, upload 201+hash, band mapper LTE
-- [ ] Device físico (no solo emulador)
+- [x] Device físico (no solo emulador) — smoke Xiaomi 13T Android 16 (instalación + arranque)
 - [x] Logs de endpoint upload + `device_source`

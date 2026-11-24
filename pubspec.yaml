@@ -1,7 +1,7 @@
 name: wardriving_rf_village_mx
-description: Esqueleto Flutter Android-first para RF Village MX Wardriving v2 (stubs, sin escaneo real).
+description: Cliente Flutter Android-first Pecera del WiFi / RF Village MX Wardriving v2 (escaneo GPS/Wi-Fi/BLE/LTE, export y upload).
 publish_to: "none"
-version: 0.0.3+5
+version: 0.0.4+6
 
 environment:
   sdk: ^3.12.2

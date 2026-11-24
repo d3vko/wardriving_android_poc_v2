@@ -16,7 +16,7 @@ App Android de wardriving/investigación RF que:
 
 ## Pantallas y navegación
 
-Tras autenticación, la ruta inicial es **Live**. Navegación inferior de campo:
+La ruta inicial es **Live / Pecera** (escaneo sin login; JWT opcional para upload). Navegación inferior de campo:
 
 | Ruta | Pantalla | Rol |
 |------|----------|-----|
@@ -113,6 +113,6 @@ MapLibre con `MAPLIBRE_STYLE_URL` desde `.env` (default demotiles). Pines combin
 - Sin adaptive icons (solo mipmap densidades).
 - Escaneo RF centrado en Android físico (emulador poco útil).
 
-## Fuera de alcance de este repo `wardriving_poc_v2`
+## Estado de este repo `wardriving_poc_v2`
 
-Implementación real de escaneo, pantallas pixel-perfect y publicación en store. Aquí solo docs + esqueleto Flutter con stubs/TODOs.
+Implementación Android-first con escaneo real (bridges nativos + plugins), Drift, MapLibre, export/upload y UI de campo. Gaps opcionales: anonimización SSID/BLE, AT USB OTG, publicación en store.

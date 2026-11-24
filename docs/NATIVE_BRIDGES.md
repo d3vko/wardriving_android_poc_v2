@@ -81,8 +81,8 @@ Preferible: `android/app/src/main/kotlin/.../scanners/` como plugin embebido, o 
 
 ## Deduplicación
 
-La ventana de 20 s puede vivir en Dart (`DuplicateFilter` port) tras recibir resultados del bridge/plugins — no hace falta en el canal nativo.
+La ventana de **1,5 s** vive en Dart (`DuplicateFilter` / bridge) tras recibir resultados del bridge/plugins — no hace falta en el canal nativo.
 
-## Stubs actuales
+## Implementación actual
 
-En este esqueleto, `features/scanning/` solo declara TODOs e interfaces; **no** hay escaneo real ni MethodChannel registrado aún.
+`features/scanning/` + `MainActivity` MethodChannels: Wi‑Fi / LTE nativos, BLE vía plugin, GPS vía geolocator, FGS con `flutter_foreground_task`. Ver `CHECKLIST.md`.

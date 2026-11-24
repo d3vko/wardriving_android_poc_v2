@@ -56,20 +56,20 @@ class Env {
 
   static String get sentryDsn => _env('SENTRY_DSN') ?? defaultSentryDsn;
 
-  static String get versionName => _env('APP_VERSION_NAME') ?? '0.0.3';
+  static String get versionName => _env('APP_VERSION_NAME') ?? '0.0.4';
 
-  static String get versionCode => _env('APP_VERSION_CODE') ?? '5';
+  static String get versionCode => _env('APP_VERSION_CODE') ?? '6';
 
   static String get releaseName =>
       'wardriving_rf_village_mx@$versionName+$versionCode';
 
   static Color get accentColor {
-    final raw = _env('APP_ACCENT_COLOR') ?? '#4EE08A';
+    final raw = _env('APP_ACCENT_COLOR') ?? '#00A676';
     final hex = raw.replaceFirst('#', '');
     final value = int.tryParse(hex, radix: 16);
-    if (value == null) return const Color(0xFF4EE08A);
+    if (value == null) return const Color(0xFF00A676);
     if (hex.length == 6) return Color(0xFF000000 | value);
     if (hex.length == 8) return Color(value);
-    return const Color(0xFF4EE08A);
+    return const Color(0xFF00A676);
   }
 }

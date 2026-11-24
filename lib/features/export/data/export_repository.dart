@@ -104,10 +104,29 @@ class ExportRepository {
     File? zipFile;
     if (zip && (wifiFile != null || lteFile != null)) {
       zipFile = File(p.join(dir.path, 'session_${sessionId}_$ts.zip'));
-      final encoder = ZipFileEncoder()..create(zipFile.path);
-      if (wifiFile != null) encoder.addFile(wifiFile);
-      if (lteFile != null) encoder.addFile(lteFile);
-      encoder.close();
+      // ZipFileEncoder es sync y frágil si se cierra a medias; try/finally +
+      // comprobar que los CSV existen evita Bad file descriptor (GlitchTip V2-3).
+      final encoder = ZipFileEncoder();
+      try {
+        encoder.create(zipFile.path);
+        if (wifiFile != null && await wifiFile.exists()) {
+          encoder.addFile(wifiFile);
+        }
+        if (lteFile != null && await lteFile.exists()) {
+          encoder.addFile(lteFile);
+        }
+      } catch (_) {
+        if (await zipFile.exists()) {
+          try {
+            await zipFile.delete();
+          } catch (_) {}
+        }
+        rethrow;
+      } finally {
+        try {
+          encoder.close();
+        } catch (_) {}
+      }
     }
 
     final paths = [

@@ -83,7 +83,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sessions'),
+        title: const Text('Sesiones'),
         actions: [
           const AccountAppBarAction(),
           PopupMenuButton<SessionFilter>(

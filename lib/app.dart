@@ -18,6 +18,7 @@ class WardrivingApp extends ConsumerWidget {
       title: 'Wardriving',
       theme: AppTheme.light(accent),
       darkTheme: AppTheme.dark(accent),
+      themeMode: ThemeMode.dark,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
     );

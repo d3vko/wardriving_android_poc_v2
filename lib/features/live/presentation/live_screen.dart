@@ -74,22 +74,22 @@ class LiveScreen extends ConsumerWidget {
                         }
                       }
                     },
-                    child: const Text('Start'),
+                    child: const Text('Iniciar'),
                   ),
                 if (running)
                   OutlinedButton(
                     onPressed: controller.pause,
-                    child: const Text('Pause'),
+                    child: const Text('Pausa'),
                   ),
                 if (paused)
                   OutlinedButton(
                     onPressed: controller.resume,
-                    child: const Text('Resume'),
+                    child: const Text('Reanudar'),
                   ),
                 if (active)
                   OutlinedButton(
                     onPressed: controller.stop,
-                    child: const Text('Stop'),
+                    child: const Text('Detener'),
                   ),
               ],
             ),

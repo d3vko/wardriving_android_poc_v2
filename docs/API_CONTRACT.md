@@ -13,12 +13,11 @@ Request:
 ```json
 {
   "username": "operator",
-  "email": null,
   "password": "secret"
 }
 ```
 
-Si el identificador contiene `@`, enviarlo como `email`; si no, como `username`.
+El campo JSON siempre es `username` (contrato del backend / SimpleJWT). Si el usuario escribe un email, también va en `username` (p. ej. `"username": "ops@example.com"`). No se envía la clave `email` en login.
 
 Response:
 

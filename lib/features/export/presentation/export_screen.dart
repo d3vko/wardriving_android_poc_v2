@@ -53,7 +53,7 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
     final sessionsAsync = ref.watch(sessionsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Export')),
+      appBar: AppBar(title: const Text('Exportar')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(

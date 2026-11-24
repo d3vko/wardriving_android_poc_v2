@@ -85,10 +85,10 @@ class FieldShell extends ConsumerWidget {
 
   static const _destinations = [
     (label: 'Pecera', asset: 'assets/icons/nav/live.png'),
-    (label: 'Dashboard', asset: 'assets/icons/nav/dashboard.png'),
-    (label: 'Sessions', asset: 'assets/icons/nav/sessions.png'),
-    (label: 'Export', asset: 'assets/icons/nav/export.png'),
-    (label: 'Settings', asset: 'assets/icons/nav/settings.png'),
+    (label: 'Panel', asset: 'assets/icons/nav/dashboard.png'),
+    (label: 'Sesiones', asset: 'assets/icons/nav/sessions.png'),
+    (label: 'Exportar', asset: 'assets/icons/nav/export.png'),
+    (label: 'Ajustes', asset: 'assets/icons/nav/settings.png'),
   ];
 
   @override
@@ -107,7 +107,7 @@ class FieldShell extends ConsumerWidget {
                 title: const Text('Escaneo local. Inicia sesión para subir.'),
                 trailing: TextButton(
                   onPressed: () => context.push('/login'),
-                  child: const Text('Login'),
+                  child: const Text('Entrar'),
                 ),
               ),
             ),

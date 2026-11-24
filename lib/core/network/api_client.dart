@@ -130,9 +130,10 @@ class ApiClient {
     );
   }
 
+  /// Login dual: el backend exige siempre la clave `username` (acepta email ahí).
   Future<AuthResponse> login(String identifier, String password) async {
     final body = <String, dynamic>{
-      'username': identifier,
+      'username': identifier.trim(),
       'password': password,
     };
     final response = await dio.post<Map<String, dynamic>>(

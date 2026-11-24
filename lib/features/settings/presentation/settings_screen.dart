@@ -16,7 +16,7 @@ class SettingsScreen extends ConsumerWidget {
     final controller = ref.read(settingsControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Ajustes')),
       body: ListView(
         children: [
           ListTile(
@@ -69,7 +69,7 @@ class SettingsScreen extends ConsumerWidget {
                 controller.update((s) => s.copyWith(localCsvExport: v)),
           ),
           SwitchListTile(
-            title: const Text('Keep screen awake'),
+            title: const Text('Mantener pantalla encendida'),
             value: settings.keepScreenAwake,
             onChanged: (v) =>
                 controller.update((s) => s.copyWith(keepScreenAwake: v)),
