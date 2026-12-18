@@ -56,9 +56,9 @@ class Env {
 
   static String get sentryDsn => _env('SENTRY_DSN') ?? defaultSentryDsn;
 
-  static String get versionName => _env('APP_VERSION_NAME') ?? '0.0.4';
+  static String get versionName => _env('APP_VERSION_NAME') ?? '0.0.5';
 
-  static String get versionCode => _env('APP_VERSION_CODE') ?? '6';
+  static String get versionCode => _env('APP_VERSION_CODE') ?? '7';
 
   static String get releaseName =>
       'wardriving_rf_village_mx@$versionName+$versionCode';

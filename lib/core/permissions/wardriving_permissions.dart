@@ -61,6 +61,14 @@ class WardrivingPermissions {
   static Future<bool> requestAll() async {
     final statuses = await runtimePermissions().request();
     final location = statuses[Permission.locationWhenInUse];
-    return location?.isGranted == true;
+    if (location?.isGranted != true) return false;
+    if (Platform.isAndroid) {
+      final scan = statuses[Permission.bluetoothScan];
+      // Homologación v1: sin BLUETOOTH_SCAN el scanner nativo lanza SecurityException.
+      if (scan != null && (scan.isDenied || scan.isPermanentlyDenied)) {
+        return false;
+      }
+    }
+    return true;
   }
 }

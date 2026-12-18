@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -130,6 +132,26 @@ class CrashReporting {
     return true;
   }
 
+  /// Timeouts, DNS, abortos y pin TLS son fallos operativos: breadcrumb, no crash.
+  @visibleForTesting
+  static bool isOperationalNetworkError(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+      case DioExceptionType.connectionError:
+      case DioExceptionType.badCertificate:
+      case DioExceptionType.cancel:
+        return true;
+      case DioExceptionType.unknown:
+        final inner = error.error;
+        return inner is SocketException || inner is HttpException;
+      case DioExceptionType.badResponse:
+        return false;
+    }
+  }
+
   static void configureOptions(SentryFlutterOptions options) {
     options.dsn = Env.sentryDsn;
     options.environment = kReleaseMode ? 'production' : 'debug';
@@ -171,7 +193,8 @@ class CrashReporting {
         reason: error.type.name,
       ),
     );
-    // 401/403 y 4xx de auth son flujo de producto, no crash.
+    // Red/TLS operativo, 401/403 y 4xx de auth: flujo de producto, no crash.
+    if (isOperationalNetworkError(error)) return;
     if (!shouldCaptureHttpError(path, status)) return;
     Sentry.captureException(
       error,

@@ -8,6 +8,7 @@ import 'package:wardriving_rf_village_mx/features/scanning/data/rf_scanners_brid
 import 'package:wardriving_rf_village_mx/core/db/database.dart';
 import 'package:wardriving_rf_village_mx/core/security/jwt_claims.dart';
 
+
 void main() {
   group('JwtClaims', () {
     test('lee username del payload', () {
@@ -242,6 +243,30 @@ void main() {
     test('quotes commas', () {
       expect(CsvEscaper.escape('a,b'), '"a,b"');
       expect(CsvEscaper.escape('plain'), 'plain');
+    });
+  });
+
+  group('sqlite busy retry', () {
+    test('detecta database is locked', () {
+      expect(isSqliteBusy(Exception('SqliteException(5): database is locked')), isTrue);
+      expect(isSqliteBusy(Exception('otro error')), isFalse);
+    });
+
+    test('reintenta y luego tiene éxito', () async {
+      var calls = 0;
+      final value = await retryIfSqliteBusy(() async {
+        calls++;
+        if (calls < 3) {
+          throw Exception('database is locked');
+        }
+        return 7;
+      });
+      expect(value, 7);
+      expect(calls, 3);
+    });
+
+    test('mapa limita muestras geolocalizadas', () {
+      expect(kMapSampleQueryLimit, 500);
     });
   });
 }

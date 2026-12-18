@@ -155,14 +155,26 @@ class WardrivingRepository {
       }
 
       final subs = [
-        _db.observeGeolocatedWifiBle(sessionId).listen((v) {
-          wifiBle = v;
-          emit();
-        }),
-        _db.observeGeolocatedLte(sessionId).listen((v) {
-          lte = v;
-          emit();
-        }),
+        _db.observeGeolocatedWifiBle(sessionId).listen(
+          (v) {
+            wifiBle = v;
+            emit();
+          },
+          onError: (_) {
+            wifiBle = [];
+            emit();
+          },
+        ),
+        _db.observeGeolocatedLte(sessionId).listen(
+          (v) {
+            lte = v;
+            emit();
+          },
+          onError: (_) {
+            lte = [];
+            emit();
+          },
+        ),
       ];
       controller.onCancel = () {
         for (final s in subs) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart';
@@ -7,6 +8,10 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 part 'database.g.dart';
+
+/// Tope de muestras geolocalizadas que el mapa observa a la vez.
+/// Sin límite, `SELECT * FROM wifi_ble_samples …` llega a OOM (GlitchTip V2-L).
+const int kMapSampleQueryLimit = 500;
 
 class WardrivingSessions extends Table {
   TextColumn get id => text()();
@@ -128,13 +133,27 @@ class WardrivingDatabase extends _$WardrivingDatabase {
 
   WardrivingDatabase.forTesting(super.e);
 
+  Future<void> _writeLock = Future<void>.value();
+
   @override
   int get schemaVersion => 1;
+
+  /// Serializa escrituras y reintenta SQLITE_BUSY (código 5).
+  Future<T> runSerializedWrite<T>(Future<T> Function() action) {
+    final previous = _writeLock;
+    final gate = Completer<void>();
+    _writeLock = gate.future;
+    return previous.catchError((_) {}).then((_) => retryIfSqliteBusy(action)).whenComplete(
+      gate.complete,
+    );
+  }
 
   // --- Sessions ---
 
   Future<void> upsertSession(WardrivingSessionsCompanion session) {
-    return into(wardrivingSessions).insertOnConflictUpdate(session);
+    return runSerializedWrite(() {
+      return into(wardrivingSessions).insertOnConflictUpdate(session);
+    });
   }
 
   Future<void> updateSessionStatus(
@@ -142,28 +161,32 @@ class WardrivingDatabase extends _$WardrivingDatabase {
     String status,
     int? endedAt,
   ) {
-    return (update(wardrivingSessions)..where((t) => t.id.equals(sessionId)))
-        .write(
-      WardrivingSessionsCompanion(
-        status: Value(status),
-        endedAt: Value(endedAt),
-      ),
-    );
+    return runSerializedWrite(() {
+      return (update(wardrivingSessions)..where((t) => t.id.equals(sessionId)))
+          .write(
+        WardrivingSessionsCompanion(
+          status: Value(status),
+          endedAt: Value(endedAt),
+        ),
+      );
+    });
   }
 
   Future<int> finishActiveSession(String sessionId, int endedAt) {
-    return (update(wardrivingSessions)
-          ..where(
-            (t) =>
-                t.id.equals(sessionId) &
-                (t.status.equals('RUNNING') | t.status.equals('PAUSED')),
-          ))
-        .write(
-      WardrivingSessionsCompanion(
-        status: const Value('STOPPED'),
-        endedAt: Value(endedAt),
-      ),
-    );
+    return runSerializedWrite(() {
+      return (update(wardrivingSessions)
+            ..where(
+              (t) =>
+                  t.id.equals(sessionId) &
+                  (t.status.equals('RUNNING') | t.status.equals('PAUSED')),
+            ))
+          .write(
+        WardrivingSessionsCompanion(
+          status: const Value('STOPPED'),
+          endedAt: Value(endedAt),
+        ),
+      );
+    });
   }
 
   Future<void> updateSessionExport(
@@ -171,18 +194,22 @@ class WardrivingDatabase extends _$WardrivingDatabase {
     required bool uploaded,
     String? localExportPath,
   }) {
-    return (update(wardrivingSessions)..where((t) => t.id.equals(sessionId)))
-        .write(
-      WardrivingSessionsCompanion(
-        uploaded: Value(uploaded),
-        localExportPath: Value(localExportPath),
-      ),
-    );
+    return runSerializedWrite(() {
+      return (update(wardrivingSessions)..where((t) => t.id.equals(sessionId)))
+          .write(
+        WardrivingSessionsCompanion(
+          uploaded: Value(uploaded),
+          localExportPath: Value(localExportPath),
+        ),
+      );
+    });
   }
 
   Future<void> updateSessionUploaded(String sessionId, bool uploaded) {
-    return (update(wardrivingSessions)..where((t) => t.id.equals(sessionId)))
-        .write(WardrivingSessionsCompanion(uploaded: Value(uploaded)));
+    return runSerializedWrite(() {
+      return (update(wardrivingSessions)..where((t) => t.id.equals(sessionId)))
+          .write(WardrivingSessionsCompanion(uploaded: Value(uploaded)));
+    });
   }
 
   Stream<List<WardrivingSession>> observeSessions() {
@@ -212,21 +239,27 @@ class WardrivingDatabase extends _$WardrivingDatabase {
   // --- Samples ---
 
   Future<int> insertLocation(LocationSamplesCompanion sample) {
-    return into(locationSamples).insert(
-      sample,
-      mode: InsertMode.insertOrIgnore,
-    );
-  }
-
-  Future<void> insertWifiBle(List<WifiBleSamplesCompanion> samples) async {
-    await batch((b) {
-      b.insertAll(wifiBleSamples, samples, mode: InsertMode.insertOrIgnore);
+    return runSerializedWrite(() {
+      return into(locationSamples).insert(
+        sample,
+        mode: InsertMode.insertOrIgnore,
+      );
     });
   }
 
-  Future<void> insertLte(List<LteSamplesCompanion> samples) async {
-    await batch((b) {
-      b.insertAll(lteSamples, samples, mode: InsertMode.insertOrIgnore);
+  Future<void> insertWifiBle(List<WifiBleSamplesCompanion> samples) {
+    return runSerializedWrite(() async {
+      await batch((b) {
+        b.insertAll(wifiBleSamples, samples, mode: InsertMode.insertOrIgnore);
+      });
+    });
+  }
+
+  Future<void> insertLte(List<LteSamplesCompanion> samples) {
+    return runSerializedWrite(() async {
+      await batch((b) {
+        b.insertAll(lteSamples, samples, mode: InsertMode.insertOrIgnore);
+      });
     });
   }
 
@@ -254,7 +287,8 @@ class WardrivingDatabase extends _$WardrivingDatabase {
                 ? const Constant(true)
                 : t.sessionId.equals(sessionId)),
       )
-      ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]);
+      ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
+      ..limit(kMapSampleQueryLimit);
     return query.watch();
   }
 
@@ -268,7 +302,8 @@ class WardrivingDatabase extends _$WardrivingDatabase {
                 ? const Constant(true)
                 : t.sessionId.equals(sessionId)),
       )
-      ..orderBy([(t) => OrderingTerm.desc(t.timestamp)]);
+      ..orderBy([(t) => OrderingTerm.desc(t.timestamp)])
+      ..limit(kMapSampleQueryLimit);
     return query.watch();
   }
 
@@ -314,7 +349,9 @@ class WardrivingDatabase extends _$WardrivingDatabase {
   // --- Pending uploads ---
 
   Future<int> upsertPendingUpload(PendingUploadsCompanion upload) {
-    return into(pendingUploads).insertOnConflictUpdate(upload);
+    return runSerializedWrite(() {
+      return into(pendingUploads).insertOnConflictUpdate(upload);
+    });
   }
 
   Future<PendingUpload?> getPendingUploadByType(
@@ -371,15 +408,17 @@ class WardrivingDatabase extends _$WardrivingDatabase {
       ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
   }
 
-  Future<void> markUploadFailed(int id, String error) async {
-    final current = await getPendingUploadById(id);
-    if (current == null) return;
-    await (update(pendingUploads)..where((t) => t.id.equals(id))).write(
-      PendingUploadsCompanion(
-        retryCount: Value(current.retryCount + 1),
-        lastError: Value(error),
-      ),
-    );
+  Future<void> markUploadFailed(int id, String error) {
+    return runSerializedWrite(() async {
+      final current = await getPendingUploadById(id);
+      if (current == null) return;
+      await (update(pendingUploads)..where((t) => t.id.equals(id))).write(
+        PendingUploadsCompanion(
+          retryCount: Value(current.retryCount + 1),
+          lastError: Value(error),
+        ),
+      );
+    });
   }
 
   Future<void> markUploadAccepted({
@@ -390,29 +429,35 @@ class WardrivingDatabase extends _$WardrivingDatabase {
     required bool isProcessed,
     required int receivedAt,
   }) {
-    return (update(pendingUploads)..where((t) => t.id.equals(id))).write(
-      PendingUploadsCompanion(
-        remoteId: Value(remoteId),
-        remoteSource: Value(remoteSource),
-        remoteHashSha256: Value(remoteHashSha256),
-        isProcessed: Value(isProcessed),
-        responseReceivedAt: Value(receivedAt),
-        uploadedAt: Value(receivedAt),
-        lastError: const Value(null),
-      ),
-    );
+    return runSerializedWrite(() {
+      return (update(pendingUploads)..where((t) => t.id.equals(id))).write(
+        PendingUploadsCompanion(
+          remoteId: Value(remoteId),
+          remoteSource: Value(remoteSource),
+          remoteHashSha256: Value(remoteHashSha256),
+          isProcessed: Value(isProcessed),
+          responseReceivedAt: Value(receivedAt),
+          uploadedAt: Value(receivedAt),
+          lastError: const Value(null),
+        ),
+      );
+    });
   }
 
   Future<void> deletePendingUpload(int id) {
-    return (delete(pendingUploads)..where((t) => t.id.equals(id))).go();
+    return runSerializedWrite(() {
+      return (delete(pendingUploads)..where((t) => t.id.equals(id))).go();
+    });
   }
 
-  Future<void> deleteAllLocalData() async {
-    await delete(pendingUploads).go();
-    await delete(lteSamples).go();
-    await delete(wifiBleSamples).go();
-    await delete(locationSamples).go();
-    await delete(wardrivingSessions).go();
+  Future<void> deleteAllLocalData() {
+    return runSerializedWrite(() async {
+      await delete(pendingUploads).go();
+      await delete(lteSamples).go();
+      await delete(wifiBleSamples).go();
+      await delete(locationSamples).go();
+      await delete(wardrivingSessions).go();
+    });
   }
 }
 
@@ -420,8 +465,36 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dir = await getApplicationDocumentsDirectory();
     final file = File(p.join(dir.path, 'wardriving.sqlite'));
-    return NativeDatabase.createInBackground(file);
+    return NativeDatabase.createInBackground(
+      file,
+      setup: (db) {
+        db.execute('PRAGMA journal_mode = WAL;');
+        db.execute('PRAGMA busy_timeout = 8000;');
+        db.execute('PRAGMA synchronous = NORMAL;');
+      },
+    );
   });
+}
+
+bool isSqliteBusy(Object error) {
+  final text = error.toString().toLowerCase();
+  return text.contains('database is locked') ||
+      text.contains('sqliteexception(5)') ||
+      text.contains('sqlite_busy');
+}
+
+Future<T> retryIfSqliteBusy<T>(Future<T> Function() action) async {
+  Object? lastError;
+  for (var attempt = 0; attempt < 8; attempt++) {
+    try {
+      return await action();
+    } catch (error) {
+      lastError = error;
+      if (!isSqliteBusy(error) || attempt == 7) rethrow;
+      await Future<void>.delayed(Duration(milliseconds: 40 * (attempt + 1)));
+    }
+  }
+  throw lastError!;
 }
 
 final databaseProvider = Provider<WardrivingDatabase>((ref) {

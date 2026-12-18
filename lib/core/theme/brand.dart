@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Identidad BugCON 2026 + RF Village MX. Arte de villa by d3v.k0.
+/// Identidad RF Village MX Wardriving. Arte de villa by d3v.k0.
 ///
 /// Material 3 dark: el lima saturado sólo en CTA. Superficies #121212
 /// para que el acento no vibre (developer.android.com/design/ui/mobile/guides/styles/color).
@@ -23,8 +23,7 @@ class Brand {
   static const bugconBadge = 'assets/brand/bugcon_badge.png';
 
   static const credit = 'by d3v.k0';
-  static const activity = 'Pecera del WiFi';
-  static const eventLine = 'BugCON 2026';
+  static const activity = 'Wardriving';
   static const villageLine = 'RF Village MX';
 }
 
@@ -39,7 +38,7 @@ class CreditLine extends StatelessWidget {
       color: Brand.crema.withValues(alpha: 0.55),
     );
     return Text(
-      compact ? Brand.credit : '${Brand.activity} · ${Brand.eventLine} · ${Brand.credit}',
+      compact ? Brand.credit : '${Brand.activity} · ${Brand.villageLine} · ${Brand.credit}',
       style: style,
       textAlign: TextAlign.center,
     );

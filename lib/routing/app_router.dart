@@ -84,7 +84,7 @@ class FieldShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   static const _destinations = [
-    (label: 'Pecera', asset: 'assets/icons/nav/live.png'),
+    (label: 'Live', asset: 'assets/icons/nav/live.png'),
     (label: 'Panel', asset: 'assets/icons/nav/dashboard.png'),
     (label: 'Sesiones', asset: 'assets/icons/nav/sessions.png'),
     (label: 'Exportar', asset: 'assets/icons/nav/export.png'),

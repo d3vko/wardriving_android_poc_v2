@@ -59,11 +59,12 @@ MAPLIBRE_STYLE_URL=https://demotiles.maplibre.org/style.json
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Pecera'), findsWidgets);
-    expect(find.text('Pecera del WiFi'), findsWidgets);
-    expect(find.text('Login'), findsWidgets);
-    expect(find.text('Start'), findsOneWidget);
+    expect(find.text('Wardriving'), findsWidgets);
+    expect(find.text('RF Village MX'), findsWidgets);
+    expect(find.byTooltip('Iniciar sesión'), findsOneWidget);
+    expect(find.text('Iniciar'), findsOneWidget);
     expect(find.text('by d3v.k0'), findsWidgets);
-    expect(find.textContaining('BugCON 2026'), findsWidgets);
+    expect(find.textContaining('BugCON'), findsNothing);
+    expect(find.textContaining('Pecera'), findsNothing);
   });
 }

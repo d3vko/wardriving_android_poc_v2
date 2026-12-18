@@ -78,17 +78,17 @@ class LiveScreen extends ConsumerWidget {
                   ),
                 if (running)
                   OutlinedButton(
-                    onPressed: controller.pause,
+                    onPressed: () => _runSessionAction(context, controller.pause),
                     child: const Text('Pausa'),
                   ),
                 if (paused)
                   OutlinedButton(
-                    onPressed: controller.resume,
+                    onPressed: () => _runSessionAction(context, controller.resume),
                     child: const Text('Reanudar'),
                   ),
                 if (active)
                   OutlinedButton(
-                    onPressed: controller.stop,
+                    onPressed: () => _runSessionAction(context, controller.stop),
                     child: const Text('Detener'),
                   ),
               ],
@@ -97,6 +97,21 @@ class LiveScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+Future<void> _runSessionAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$e')),
+      );
+    }
   }
 }
 
@@ -109,7 +124,7 @@ class _EventBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final welcome = (username != null && username!.isNotEmpty)
         ? 'Bienvenido, $username'
-        : 'Entra para subir a la pecera';
+        : 'Entra para subir las capturas';
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
       decoration: BoxDecoration(
@@ -131,7 +146,7 @@ class _EventBanner extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${Brand.villageLine} · ${Brand.eventLine}',
+                  Brand.villageLine,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 4),

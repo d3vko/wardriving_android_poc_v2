@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -25,6 +27,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Future<void> _syncPins(List<MapPin> pins) async {
     final map = _controller;
     if (map == null || !_styleLoaded) return;
+    try {
+      await _drawPins(map, pins);
+    } catch (_) {}
+  }
+
+  Future<void> _drawPins(MapLibreMapController map, List<MapPin> pins) async {
     for (final pin in pins.take(500)) {
       if (_drawn.contains(pin.id)) continue;
       _drawn.add(pin.id);
@@ -61,10 +69,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   @override
+  void dispose() {
+    _controller = null;
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pinsAsync = ref.watch(mapPinsProvider);
     ref.listen(mapPinsProvider, (_, next) {
-      next.whenData(_syncPins);
+      next.whenData((pins) {
+        unawaited(_syncPins(pins));
+      });
     });
 
     return Scaffold(

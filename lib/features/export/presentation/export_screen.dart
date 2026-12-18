@@ -102,11 +102,18 @@ class _ExportScreenState extends ConsumerState<ExportScreen> {
               child: const Text('Compartir'),
             ),
             OutlinedButton(
-              onPressed: _lastFiles.isEmpty
+              onPressed: _lastFiles.isEmpty || _busy
                   ? null
-                  : () => ref
-                      .read(exportRepositoryProvider)
-                      .saveAs(_lastFiles.first),
+                  : () async {
+                      try {
+                        await ref
+                            .read(exportRepositoryProvider)
+                            .saveAs(_lastFiles.first);
+                      } catch (e) {
+                        if (!mounted) return;
+                        setState(() => _message = '$e');
+                      }
+                    },
               child: const Text('Guardar como…'),
             ),
             if (_message != null) ...[

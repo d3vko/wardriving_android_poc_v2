@@ -118,7 +118,7 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             child: Text(
-              '${Brand.activity} · ${Brand.eventLine} · ${Brand.credit}',
+              '${Brand.activity} · ${Brand.villageLine} · ${Brand.credit}',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -146,7 +146,7 @@ class _AuthSettingsTile extends ConsumerWidget {
           ),
           subtitle: Text(
             authed
-                ? 'Puedes subir a la Pecera del WiFi'
+                ? 'Puedes subir las capturas de Wardriving'
                 : 'El escaneo funciona sin cuenta',
           ),
           trailing: Icon(authed ? Icons.verified_user : Icons.login),

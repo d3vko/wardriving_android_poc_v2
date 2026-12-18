@@ -208,7 +208,12 @@ class SessionController extends StateNotifier<LiveCounters> {
       _countersSub = null;
 
       if (id != null) {
-        await _repo.stopSession(id);
+        try {
+          await _repo.stopSession(id);
+        } catch (_) {
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          await _repo.stopSession(id);
+        }
         final settings = _settings.readSettings();
         if (settings.localCsvExport || settings.uploadAfterSession) {
           state = state.copyWith(uploadStatus: 'Exporting…');
@@ -259,7 +264,10 @@ class SessionController extends StateNotifier<LiveCounters> {
   Future<void> _startLocation(SessionSettings settings) async {
     await _locationSub?.cancel();
     final enabled = await Geolocator.isLocationServiceEnabled();
-    if (!enabled) return;
+    if (!enabled) {
+      state = state.copyWith(gpsStatus: 'GPS desactivado');
+      return;
+    }
 
     _locationSub = Geolocator.getPositionStream(
       locationSettings: AndroidSettings(
@@ -267,25 +275,35 @@ class SessionController extends StateNotifier<LiveCounters> {
         distanceFilter: 0,
         intervalDuration: const Duration(seconds: 1),
       ),
-    ).listen((pos) async {
-      final geo = GeoLocation(
-        timestamp: pos.timestamp.millisecondsSinceEpoch,
-        latitude: pos.latitude,
-        longitude: pos.longitude,
-        altitudeMeters: pos.altitude,
-        accuracyMeters: pos.accuracy,
-        speedMetersPerSecond: pos.speed,
-        bearingDegrees: pos.heading,
-      );
-      _latestLocation = geo;
-      final id = _sessionId;
-      if (id != null) {
-        await _repo.insertLocation(id, geo);
-      }
-      if (!_paused) {
-        state = state.copyWith(gpsStatus: 'Fix ${pos.accuracy.toStringAsFixed(0)} m');
-      }
-    });
+    ).listen(
+      (pos) async {
+        final geo = GeoLocation(
+          timestamp: pos.timestamp.millisecondsSinceEpoch,
+          latitude: pos.latitude,
+          longitude: pos.longitude,
+          altitudeMeters: pos.altitude,
+          accuracyMeters: pos.accuracy,
+          speedMetersPerSecond: pos.speed,
+          bearingDegrees: pos.heading,
+        );
+        _latestLocation = geo;
+        final id = _sessionId;
+        if (id != null) {
+          try {
+            await _repo.insertLocation(id, geo);
+          } catch (_) {}
+        }
+        if (!_paused) {
+          state = state.copyWith(
+            gpsStatus: 'Fix ${pos.accuracy.toStringAsFixed(0)} m',
+          );
+        }
+      },
+      onError: (Object error) {
+        _latestLocation = null;
+        state = state.copyWith(gpsStatus: 'GPS desactivado');
+      },
+    );
   }
 
   void _startLoop(SessionSettings settings) {
@@ -326,7 +344,12 @@ class SessionController extends StateNotifier<LiveCounters> {
         await _bridge.wifiSetActive(true);
         final throttled = await _bridge.wifiIsThrottleEnabled();
         state = state.copyWith(wifiThrottled: throttled);
-        _wifiResultsSub = _bridge.wifiScanResults().listen(_ingestWifi);
+        _wifiResultsSub = _bridge.wifiScanResults().listen(
+          (results) {
+            unawaited(_ingestWifi(results));
+          },
+          onError: (_) {},
+        );
       } catch (_) {}
     }
     if (settings.bleEnabled) {
@@ -394,7 +417,10 @@ class SessionController extends StateNotifier<LiveCounters> {
         ),
       );
     }
-    if (samples.isNotEmpty) await _repo.insertWifiBle(samples);
+    if (samples.isEmpty) return;
+    try {
+      await _repo.insertWifiBle(samples);
+    } catch (_) {}
   }
 
   Future<void> _startBleContinuous() async {
@@ -405,7 +431,12 @@ class SessionController extends StateNotifier<LiveCounters> {
     );
     if (adapterOn != BluetoothAdapterState.on) return;
 
-    _bleResultsSub = FlutterBluePlus.onScanResults.listen(_ingestBle);
+    _bleResultsSub = FlutterBluePlus.onScanResults.listen(
+      (results) {
+        unawaited(_ingestBle(results));
+      },
+      onError: (_) {},
+    );
     try {
       await FlutterBluePlus.startScan(
         continuousUpdates: true,
@@ -441,7 +472,10 @@ class SessionController extends StateNotifier<LiveCounters> {
         ),
       );
     }
-    if (samples.isNotEmpty) await _repo.insertWifiBle(samples);
+    if (samples.isEmpty) return;
+    try {
+      await _repo.insertWifiBle(samples);
+    } catch (_) {}
   }
 
   Future<void> _pollLte(String sessionId) async {
@@ -496,11 +530,13 @@ class SessionController extends StateNotifier<LiveCounters> {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now - _lastNotifyAt < ScanCadence.fgsHeartbeatMillis) return;
     _lastNotifyAt = now;
-    await FlutterForegroundTask.updateService(
-      notificationTitle: 'Wardriving',
-      notificationText:
-          'Wi‑Fi ${state.wifiCount} · BLE ${state.bleCount} · LTE ${state.lteCount}',
-    );
+    try {
+      await FlutterForegroundTask.updateService(
+        notificationTitle: 'Wardriving',
+        notificationText:
+            'Wi‑Fi ${state.wifiCount} · BLE ${state.bleCount} · LTE ${state.lteCount}',
+      );
+    } catch (_) {}
   }
 
   String _cadenceHint(SessionSettings settings) {

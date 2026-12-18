@@ -48,6 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         setState(() => _error = err != null ? apiErrorMessage(err) : 'Login fallido');
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -160,6 +161,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         setState(() => _error = err != null ? apiErrorMessage(err) : 'Registro fallido');
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -253,8 +255,10 @@ class _PasswordRecoveryScreenState
       await ref
           .read(authRepositoryProvider)
           .recoverPassword(_identifier.text.trim());
+      if (!mounted) return;
       setState(() => _message = 'Si la cuenta existe, recibirás instrucciones.');
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = apiErrorMessage(e));
     } finally {
       if (mounted) setState(() => _loading = false);

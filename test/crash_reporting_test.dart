@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:wardriving_rf_village_mx/core/observability/crash_reporting.dart';
@@ -75,6 +76,26 @@ void main() {
       expect(CrashReporting.shouldCaptureHttpError('/wardriving/api/v1/files-uploaded/', 400), isTrue);
       expect(CrashReporting.shouldCaptureHttpError('/wardriving/api/v1/auth/login/', 500), isTrue);
       expect(CrashReporting.shouldCaptureHttpError('/wardriving/api/v1/auth/login/', null), isTrue);
+    });
+  });
+
+  group('isOperationalNetworkError', () {
+    DioException dio(DioExceptionType type) {
+      return DioException(
+        requestOptions: RequestOptions(path: '/files-uploaded/'),
+        type: type,
+      );
+    }
+
+    test('timeouts, DNS y pin TLS no son crash', () {
+      expect(CrashReporting.isOperationalNetworkError(dio(DioExceptionType.connectionTimeout)), isTrue);
+      expect(CrashReporting.isOperationalNetworkError(dio(DioExceptionType.receiveTimeout)), isTrue);
+      expect(CrashReporting.isOperationalNetworkError(dio(DioExceptionType.connectionError)), isTrue);
+      expect(CrashReporting.isOperationalNetworkError(dio(DioExceptionType.badCertificate)), isTrue);
+    });
+
+    test('HTTP 4xx/5xx de upload sí se reportan', () {
+      expect(CrashReporting.isOperationalNetworkError(dio(DioExceptionType.badResponse)), isFalse);
     });
   });
 }

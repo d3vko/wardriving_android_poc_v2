@@ -1,9 +1,10 @@
 import 'dart:io';
 
-import 'package:archive/archive_io.dart';
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -62,6 +63,7 @@ class ExportRepository {
   final WardrivingRepository repo;
   final ApiClient api;
   final ApiConfig config;
+  bool _saveAsBusy = false;
 
   Future<Directory> _exportsDir() async {
     final base = await getApplicationDocumentsDirectory();
@@ -104,17 +106,19 @@ class ExportRepository {
     File? zipFile;
     if (zip && (wifiFile != null || lteFile != null)) {
       zipFile = File(p.join(dir.path, 'session_${sessionId}_$ts.zip'));
-      // ZipFileEncoder es sync y frágil si se cierra a medias; try/finally +
-      // comprobar que los CSV existen evita Bad file descriptor (GlitchTip V2-3).
-      final encoder = ZipFileEncoder();
+      // ZIP en memoria: evita ZipFileEncoder y el Bad file descriptor (V2-3).
       try {
-        encoder.create(zipFile.path);
+        final archive = Archive();
         if (wifiFile != null && await wifiFile.exists()) {
-          encoder.addFile(wifiFile);
+          final bytes = await wifiFile.readAsBytes();
+          archive.addFile(ArchiveFile.bytes(p.basename(wifiFile.path), bytes));
         }
         if (lteFile != null && await lteFile.exists()) {
-          encoder.addFile(lteFile);
+          final bytes = await lteFile.readAsBytes();
+          archive.addFile(ArchiveFile.bytes(p.basename(lteFile.path), bytes));
         }
+        final encoded = ZipEncoder().encode(archive);
+        await zipFile.writeAsBytes(encoded, flush: true);
       } catch (_) {
         if (await zipFile.exists()) {
           try {
@@ -122,10 +126,6 @@ class ExportRepository {
           } catch (_) {}
         }
         rethrow;
-      } finally {
-        try {
-          encoder.close();
-        } catch (_) {}
       }
     }
 
@@ -153,11 +153,22 @@ class ExportRepository {
   }
 
   Future<void> saveAs(File source) async {
-    final bytes = await source.readAsBytes();
-    await FilePicker.saveFile(
-      fileName: p.basename(source.path),
-      bytes: bytes,
-    );
+    if (_saveAsBusy) return;
+    _saveAsBusy = true;
+    try {
+      final bytes = await source.readAsBytes();
+      await FilePicker.saveFile(
+        fileName: p.basename(source.path),
+        bytes: bytes,
+      );
+    } on PlatformException catch (e) {
+      if (e.code == 'already_active' || e.code == 'unknown_activity') {
+        return;
+      }
+      rethrow;
+    } finally {
+      _saveAsBusy = false;
+    }
   }
 
   Future<void> enqueueExportsForUpload(String sessionId) async {

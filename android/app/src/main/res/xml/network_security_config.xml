@@ -12,9 +12,13 @@
             <certificates src="system" />
         </trust-anchors>
         <pin-set>
-            <!-- hoja *.rf-village-mx.com -->
+            <!-- hoja 2026-12-17 -->
+            <pin digest="SHA-256">qedxLGeNKjCxSDK6oj4VmvU8BNM6qtV2Ben4UxjoBQE=</pin>
+            <!-- hoja 2026-10-31 (solape) -->
             <pin digest="SHA-256">VUwGnQVqxR8x/NGJqYOufLnpjwBR3B6RCI2AsBduMXQ=</pin>
-            <!-- Let's Encrypt YE1 (sobrevive rotación de hoja) -->
+            <!-- Let's Encrypt YE2 -->
+            <pin digest="SHA-256">s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y=</pin>
+            <!-- Let's Encrypt YE1 -->
             <pin digest="SHA-256">brzvtCELCIZUo4sD/qPX0ccRtPsd3DY6RfmxpOU9oB4=</pin>
             <!-- ISRG Root X2 backup -->
             <pin digest="SHA-256">diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=</pin>

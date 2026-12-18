@@ -236,7 +236,20 @@ String apiErrorMessage(Object error) {
       if (first is String) return first;
       if (first is List && first.isNotEmpty) return first.first.toString();
     }
-    return error.message ?? 'Error de red';
+    switch (error.type) {
+      case DioExceptionType.badCertificate:
+        return 'El certificado del servidor no coincide con el pin de la app.';
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return 'La plataforma tardó demasiado en responder. Inténtalo de nuevo.';
+      case DioExceptionType.connectionError:
+      case DioExceptionType.unknown:
+        return 'Sin conexión con la plataforma. Revisa la red e inténtalo de nuevo.';
+      default:
+        return error.message ?? 'Error de red';
+    }
   }
   return error.toString();
 }
